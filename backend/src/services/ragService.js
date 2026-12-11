@@ -51,7 +51,7 @@ export function extractAnswerFromChunk(question, content) {
   const answerLabel = /^(?:answer|ans|a)\s*[:.)-]\s*/iu.exec(answer);
   if (answerLabel) answer = answer.slice(answerLabel[0].length);
 
-  const nextQuestion = /(?:^|\s)(?:question|q)\s*[:.)-]/iu.exec(answer);
+  const nextQuestion = /(?:^|\s)(?:question|q)\s*[:.)-]|\s+\d+[.)]\s+(?=[^?]{1,250}\?)/iu.exec(answer);
   if (nextQuestion) answer = answer.slice(0, nextQuestion.index);
   else if (!answerLabel) {
     const sentenceEnd = /[.!?](?=\s|$)/u.exec(answer);

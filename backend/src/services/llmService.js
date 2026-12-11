@@ -1,9 +1,13 @@
 export const noDocumentAnswer = '[[NO_DOCUMENT_ANSWER]]';
 const defaultInferenceBaseUrl = 'https://router.huggingface.co/v1';
-const defaultChatModel = 'Qwen/Qwen3-8B:featherless-ai';
+const defaultChatModel = 'openai/gpt-oss-20b';
+const unsupportedLegacyChatModel = 'Qwen/Qwen3-8B:featherless-ai';
 
 export function getChatModel() {
-  return process.env.HF_CHAT_MODEL || defaultChatModel;
+  const configuredModel = process.env.HF_CHAT_MODEL;
+  return !configuredModel || configuredModel === unsupportedLegacyChatModel
+    ? defaultChatModel
+    : configuredModel;
 }
 
 function isTokenLimitError(status, code, message) {

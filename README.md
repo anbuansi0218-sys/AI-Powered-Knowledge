@@ -1,6 +1,6 @@
 # AI-Powered Knowledge Assistant
 
-A full-stack starter for managing documents and asking questions grounded in their contents. The frontend is React + Vite + Material UI, with responsive desktop and mobile navigation. The API is Express, metadata and embeddings are stored in Microsoft SQL Server, Hugging Face Transformers generates local document embeddings, and Qwen generates answers through Hugging Face Inference Providers.
+A full-stack starter for managing documents and asking questions grounded in their contents. The frontend is React + Vite + Material UI, with responsive desktop and mobile navigation. The API is Express, metadata and embeddings are stored in Microsoft SQL Server, Hugging Face Transformers generates local document embeddings, and an LLM generates answers through Hugging Face Inference Providers.
 
 The frontend pages live in `frontend/src/components` (`dashboard.jsx`, `document.jsx`, `chat.jsx`, `chathistory.jsx`, `setting.jsx`, and `profile.jsx`), with the API client in `frontend/src/services/api.js` and image assets in `frontend/src/assets`.
 
@@ -46,7 +46,7 @@ Docker connects to a SQL Server instance on the host (`host.docker.internal` by 
 ## Included
 
 - Dashboard statistics, document upload/management, document-first RAG chat with direct FAQ answers, local arithmetic, and Tavily web fallback, saved chat history, and profile/model preferences
-- PDF and TXT ingestion, Hugging Face `all-MiniLM-L6-v2` embeddings, cosine-similarity retrieval from SQL Server, and context-grounded Qwen responses via Hugging Face Inference Providers
+- PDF and TXT ingestion, Hugging Face `all-MiniLM-L6-v2` embeddings, cosine-similarity retrieval from SQL Server, and context-grounded responses via Hugging Face Inference Providers
 - Existing document vectors from another model are regenerated with the configured Hugging Face model the first time they are used for retrieval
 - Per-table SQL Server migrations for profiles, dashboard snapshots, documents/chunks, chats, and chat history
 - API health endpoint at `GET /api/health`
@@ -55,4 +55,4 @@ Documents are saved under `backend/uploads` (created automatically and ignored b
 
 ## Configuration
 
-Chat inference defaults to `https://router.huggingface.co/v1` with `Qwen/Qwen3-8B:featherless-ai`. Set `HF_TOKEN` to a Hugging Face fine-grained token that permits "Make calls to Inference Providers"; `QWEN_API_KEY` is also accepted as a compatibility alias for an existing setup. Inference-provider access and credits may be required for answers synthesized from document context. `TAVILY_API_KEY` is required when the answer is not present in the uploaded documents; web answers use Tavily's answer or search snippets directly. `HF_EMBEDDING_MODEL` remains `Xenova/all-MiniLM-L6-v2` and is used only for local embeddings.
+Chat inference defaults to `https://router.huggingface.co/v1` with `openai/gpt-oss-20b`, which lets Hugging Face route requests to an available provider. The unsupported legacy setting `Qwen/Qwen3-8B:featherless-ai` automatically falls back to this default. Set `HF_TOKEN` to a Hugging Face fine-grained token that permits "Make calls to Inference Providers"; `QWEN_API_KEY` is also accepted as a compatibility alias for an existing setup. Inference-provider access and credits may be required for answers synthesized from document context. `TAVILY_API_KEY` is required when the answer is not present in the uploaded documents; web answers use Tavily's answer or search snippets directly. `HF_EMBEDDING_MODEL` remains `Xenova/all-MiniLM-L6-v2` and is used only for local embeddings.

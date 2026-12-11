@@ -18,7 +18,7 @@ services:
       HF_TOKEN: ${HF_TOKEN:-}
       QWEN_API_KEY: ${QWEN_API_KEY:-}
       HF_INFERENCE_BASE_URL: ${HF_INFERENCE_BASE_URL:-https://router.huggingface.co/v1}
-      HF_CHAT_MODEL: ${HF_CHAT_MODEL:-Qwen/Qwen3-8B:featherless-ai}
+      HF_CHAT_MODEL: ${HF_CHAT_MODEL:-openai/gpt-oss-20b}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       HF_EMBEDDING_MODEL: ${HF_EMBEDDING_MODEL:-Xenova/all-MiniLM-L6-v2}
     ports:

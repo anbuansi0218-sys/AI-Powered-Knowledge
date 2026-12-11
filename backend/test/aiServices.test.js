@@ -7,8 +7,9 @@ import {
   rankRelevantChunks
 } from '../src/services/ragService.js';
 import { evaluateArithmeticQuestion } from '../src/services/mathService.js';
-import { generateAnswer, noDocumentAnswer } from '../src/services/llmService.js';
+import { generateAnswer, getChatModel, noDocumentAnswer } from '../src/services/llmService.js';
 import { searchWeb } from '../src/services/webSearchService.js';
+import { chunkText } from '../src/utils/chunkText.js';
 
 async function withInferenceServer(handler, callback) {
   const server = createServer(handler);
@@ -49,7 +50,7 @@ function readRequest(request) {
   });
 }
 
-test('sends retrieved context to the configured Hugging Face Qwen model', async () => {
+test('sends retrieved context to the supported Hugging Face model', async () => {
   let requestBody;
   let requestPath;
   let authorization;
@@ -73,7 +74,7 @@ test('sends retrieved context to the configured Hugging Face Qwen model', async 
 
   assert.equal(requestPath, '/v1/chat/completions');
   assert.equal(authorization, 'Bearer test-hf-api-token');
-  assert.equal(requestBody.model, 'Qwen/Qwen3-8B:featherless-ai');
+  assert.equal(requestBody.model, 'openai/gpt-oss-20b');
   assert.equal(requestBody.stream, false);
   assert.equal(requestBody.temperature, 0.4);
   assert.match(requestBody.messages[0].content, /only the supplied document context/i);
@@ -81,6 +82,17 @@ test('sends retrieved context to the configured Hugging Face Qwen model', async 
   assert.match(requestBody.messages[0].content, /NO_DOCUMENT_ANSWER/);
   assert.match(requestBody.messages[1].content, /The guide says hello/);
   assert.match(requestBody.messages[1].content, /What is stated/);
+});
+
+test('falls back to the supported model for the legacy Qwen provider setting', () => {
+  const previousModel = process.env.HF_CHAT_MODEL;
+  process.env.HF_CHAT_MODEL = 'Qwen/Qwen3-8B:featherless-ai';
+  try {
+    assert.equal(getChatModel(), 'openai/gpt-oss-20b');
+  } finally {
+    if (previousModel === undefined) delete process.env.HF_CHAT_MODEL;
+    else process.env.HF_CHAT_MODEL = previousModel;
+  }
 });
 
 test('does not call Qwen when no document context was retrieved', async () => {
@@ -234,6 +246,17 @@ test('extracts an exact FAQ answer without including the next question', () => {
       'Question: What is Python? Answer: Python is a high-level programming language. Q: What is Java? A: Java is another language.'
     ),
     'Python is a high-level programming language.'
+  );
+});
+
+test('extracts only the first answer from a flattened numbered FAQ document', () => {
+  const [content] = chunkText(`What is Python?
+Answer: Python is a high-level, interpreted programming language. It is easy to read and is used for web development, automation, data analysis, AI, and scripting.
+2. What are the main features of Python? Answer: Python has simple syntax, is easy to learn, supports object-oriented programming, has many built-in libraries, and works on different operating systems.`);
+
+  assert.equal(
+    extractAnswerFromChunk('What is Python?', content),
+    'Python is a high-level, interpreted programming language. It is easy to read and is used for web development, automation, data analysis, AI, and scripting.'
   );
 });
 
