@@ -14,13 +14,15 @@ export function clearAccessToken() {
 }
 
 export async function api(path, options = {}) {
-  const headers = new Headers(options.headers || {});
+  const { responseType, ...requestOptions } = options;
+  const headers = new Headers(requestOptions.headers || {});
   const token = getAccessToken();
   if (token && path !== '/auth/login' && path !== '/auth/register') {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${API_URL}${path}`, { ...requestOptions, headers });
   if (response.status === 204) return null;
+  if (responseType === 'blob' && response.ok) return response.blob();
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

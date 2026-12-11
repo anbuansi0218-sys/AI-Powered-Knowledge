@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DeleteOutlineRounded,
+  OpenInNewRounded,
   SearchRounded,
   UploadRounded,
   AutoAwesomeRounded,
@@ -32,6 +33,7 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography
 } from '@mui/material';
 
@@ -78,8 +80,10 @@ export default function Documents({ notify }) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [openingId, setOpeningId] = useState(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
+  const pdfObjectUrls = useRef(new Set());
 
   // Fetch documents
   useEffect(() => {
@@ -87,6 +91,10 @@ export default function Documents({ notify }) {
       .then(({ documents: results }) => setDocuments(results))
       .catch((reason) => setError(reason.message))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => () => {
+    pdfObjectUrls.current.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
   // Upload document
@@ -140,6 +148,31 @@ export default function Documents({ notify }) {
       setError(reason.message);
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function openPdf(document) {
+    const pdfWindow = window.open('', '_blank');
+    if (!pdfWindow) {
+      setError('Allow pop-ups to open this PDF.');
+      return;
+    }
+    pdfWindow.opener = null;
+    setOpeningId(document.id);
+    setError('');
+
+    try {
+      const file = await api(`/documents/${document.id}/file`, {
+        responseType: 'blob'
+      });
+      const url = URL.createObjectURL(file);
+      pdfObjectUrls.current.add(url);
+      pdfWindow.location.href = url;
+    } catch (reason) {
+      pdfWindow.close();
+      setError(reason.message);
+    } finally {
+      setOpeningId(null);
     }
   }
 
@@ -534,14 +567,31 @@ export default function Documents({ notify }) {
                           </Avatar>
 
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography
-                              variant="body2"
-                              fontWeight={700}
-                              noWrap
-                              sx={{ color: '#342E55' }}
-                            >
-                              {document.title}
-                            </Typography>
+                            <Stack direction="row" spacing={0.5} alignItems="center">
+                              <Typography
+                                variant="body2"
+                                fontWeight={700}
+                                noWrap
+                                sx={{ color: '#342E55', minWidth: 0 }}
+                              >
+                                {document.title}
+                              </Typography>
+                              {getFileType(document) === 'pdf' && document.status === 'ready' && (
+                                <Tooltip title={`Open ${document.title} PDF`}>
+                                  <span>
+                                    <IconButton
+                                      aria-label={`Open ${document.title} PDF`}
+                                      size="small"
+                                      disabled={openingId === document.id}
+                                      onClick={() => openPdf(document)}
+                                      sx={{ color: '#7655E9', flexShrink: 0 }}
+                                    >
+                                      <OpenInNewRounded fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                            </Stack>
 
                             <Typography
                               variant="caption"
@@ -557,34 +607,36 @@ export default function Documents({ notify }) {
 
                       {/* Status */}
                       <TableCell>
-                        <Chip
-                          size="small"
-                          icon={
-                            document.status === 'ready'
-                              ? <CheckCircleRounded />
-                              : undefined
-                          }
-                          label={
-                            document.status === 'ready'
-                              ? 'Ready'
-                              : document.status
-                          }
-                          color={
-                            document.status === 'ready'
-                              ? 'success'
-                              : document.status === 'failed'
-                                ? 'error'
-                                : 'warning'
-                          }
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: 11,
-                            borderRadius: '8px',
-                            '& .MuiChip-icon': {
-                              fontSize: 15
+                        <Stack direction="row" spacing={0.5} alignItems="center">
+                          <Chip
+                            size="small"
+                            icon={
+                              document.status === 'ready'
+                                ? <CheckCircleRounded />
+                                : undefined
                             }
-                          }}
-                        />
+                            label={
+                              document.status === 'ready'
+                                ? 'Ready'
+                                : document.status
+                            }
+                            color={
+                              document.status === 'ready'
+                                ? 'success'
+                                : document.status === 'failed'
+                                  ? 'error'
+                                  : 'warning'
+                            }
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 11,
+                              borderRadius: '8px',
+                              '& .MuiChip-icon': {
+                                fontSize: 15
+                              }
+                            }}
+                          />
+                        </Stack>
                       </TableCell>
 
                       {/* Added date */}

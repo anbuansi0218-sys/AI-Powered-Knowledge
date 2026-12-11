@@ -62,6 +62,43 @@ router.get('/', asyncHandler(async (request, response) => {
   });
 }));
 
+router.get('/:id/file', asyncHandler(async (request, response) => {
+  const id = parseId(request.params.id, 'document id');
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('id', sql.Int, id)
+    .input('userId', sql.Int, request.user.id)
+    .query(`
+      SELECT file_path AS storagePath, file_type AS fileType
+      FROM dbo.documents
+      WHERE id = @id AND user_id = @userId;
+    `);
+  const document = result.recordset[0];
+  if (!document) {
+    response.status(404).json({ error: 'Document not found.' });
+    return;
+  }
+  if (String(document.fileType).toUpperCase() !== 'PDF') {
+    response.status(415).json({ error: 'Only PDF documents can be opened.' });
+    return;
+  }
+
+  let file;
+  try {
+    file = await readFile(document.storagePath);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      error.status = 404;
+      error.message = 'PDF file not found.';
+    }
+    throw error;
+  }
+  response
+    .type('application/pdf')
+    .set('Content-Disposition', 'inline')
+    .send(file);
+}));
+
 router.post('/upload', upload.single('file'), asyncHandler(async (request, response) => {
   if (!request.file) {
     response.status(400).json({ error: 'Choose a PDF or TXT file to upload.' });
